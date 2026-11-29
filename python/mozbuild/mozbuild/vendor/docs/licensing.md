@@ -208,7 +208,11 @@ Components come from four sources, because none alone covers the tree:
 
 - **`moz.yaml` manifests** give a name, an upstream version and revision, a
   description, upstream URLs and a Bugzilla component, but only exist for
-  libraries that `mach vendor` manages.
+  libraries that `mach vendor` manages. A manifest under a `test`, `tests` or
+  `testing` directory, or under one of `TOOLING_PATHS` (`sbom.py`:
+  googletest, the WebKit benchmarks, the fuzzers and linters), describes a
+  test suite or a tool and goes to the
+  {ref}`build tooling document <build_tooling_sbom>`.
 - **`Cargo.lock`** describes `third_party/rust`, which `moz.yaml` does not:
   one component per third-party crate, with its exact version, a `pkg:cargo`
   package URL, the SHA-256 crates.io publishes for the `.crate` archive, and
@@ -218,12 +222,14 @@ Components come from four sources, because none alone covers the tree:
 
   `cargo metadata` supplies what `Cargo.lock` cannot: whether each crate is
   reached as a normal, a build or a dev dependency. What only a dev
-  dependency or a `TOOLING_MEMBERS` member (`sbom_cargo.py`: geckodriver, the
-  http3server, the uniffi bindgens...) reaches, `mockall` or `hyper` for
-  instance, ships in nothing and goes to the
-  {ref}`build tooling document <build_tooling_sbom>`. A member missing from
-  that list counts as shipped. An unconfigured tree has no kinds, so it keeps
-  every crate in the product document.
+  dependency, a build dependency, a proc-macro or a `TOOLING_MEMBERS` member
+  (`sbom_cargo.py`: geckodriver, the http3server, the uniffi bindgens...)
+  reaches, `mockall`, `cc`, `syn` or `hyper` for instance, ships in nothing
+  and goes to the {ref}`build tooling document <build_tooling_sbom>`. A
+  member missing from that list counts as shipped. A second run with
+  `--filter-platform` set to `RUST_TARGET` leaves out the crates only another
+  platform builds, `mach2` off macOS. An unconfigured tree has no kinds, so
+  it keeps every crate in the product document.
 - **The npm lockfiles of the bundled front-end code** describe what webpack
   folds into the newtab, aboutwelcome and asrouter bundles: React, Redux,
   Fluent and their closures. These packages leave no directory of their own,
@@ -387,10 +393,10 @@ It holds:
   `pnpm-lock.yaml` the closure of `devDependencies` less anything a runtime
   dependency already reaches. A package that both ship and build use is
   described by the product document only.
-- **The test and tooling crates**, reached from the workspace only as dev
-  dependencies or from a `TOOLING_MEMBERS` member, which the product document
-  leaves out. Telling them apart needs `cargo metadata`, so an unconfigured
-  tree has none here.
+- **The vendored test suites, benchmarks and tools** that have a `moz.yaml`.
+- **The build, test and tooling crates** the product document leaves out.
+  Telling them apart needs `cargo metadata`, so an unconfigured tree has
+  none here.
 - **The vendored Python packages**, which mach, the build system and the test
   harnesses run on. `third_party/python/uv.lock` gives the version, the
   `pkg:pypi` package URL, the SHA-256 of the archive `mach vendor python`

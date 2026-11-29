@@ -26,8 +26,13 @@ def _crate_records(topsrcdir, topobjdir, substs, log):
     what Cargo.lock cannot express: whether a crate is reached as a normal, a
     build or a dev dependency, and so whether it ships at all.
 
-    Returns (shipped, tooling, edges, kinds). Without `cargo metadata` nothing
-    can be told apart, so every crate counts as shipped and ``kinds`` is empty.
+    A crate `cargo metadata --filter-platform RUST_TARGET` does not build into
+    the product is in ``other_platforms``, or tooling if this platform builds
+    it.
+
+    Returns (shipped, tooling, other_platforms, edges, kinds). Without
+    `cargo metadata` nothing can be told apart, so every crate counts as
+    shipped and ``kinds`` is empty.
     """
     from mozbuild.vendor.sbom_cargo import (
         collect_dependency_kinds,
@@ -42,11 +47,54 @@ def _crate_records(topsrcdir, topobjdir, substs, log):
         log=log,
         rustc=substs.get("RUSTC"),
     )
+    target_kinds = {}
+    if kinds and substs.get("RUST_TARGET"):
+        target_kinds = collect_dependency_kinds(
+            topsrcdir,
+            topobjdir,
+            substs.get("CARGO"),
+            log=log,
+            rustc=substs.get("RUSTC"),
+            target=substs["RUST_TARGET"],
+        )
     crates, edges = crate_records(topsrcdir, kinds=kinds)
-    shipped, tooling = [], []
+    shipped, tooling, other_platforms = [], [], []
     for crate in crates:
-        (tooling if is_tooling(crate) else shipped).append(crate)
-    return shipped, tooling, edges, kinds
+        target = target_kinds.get((crate["name"], crate["version"]), [])
+        built_here = (
+            not target_kinds or "normal" not in crate["kinds"] or "normal" in target
+        )
+        if is_tooling(crate) or (target and not built_here):
+            tooling.append(crate)
+        elif built_here:
+            shipped.append(crate)
+        else:
+            other_platforms.append(crate)
+    if other_platforms:
+        log(f"{len(other_platforms)} crate(s) only other platforms build left out.")
+    return shipped, tooling, other_platforms, edges, kinds
+
+
+def _manifest_records(repo, topsrcdir, log):
+    """The moz.yaml records, split by whether they ship in the product.
+
+    Returns (shipped, tooling, errors). The vendored Python packages and the
+    test suites, benchmarks and fuzzers build or test the product rather than
+    ship in it.
+    """
+    from mozbuild.vendor.sbom import collect_records, is_tooling_path
+    from mozbuild.vendor.sbom_python import VENDOR_DIR as PYTHON_VENDOR_DIR
+
+    records, errors = collect_records(repo, topsrcdir, log=log)
+
+    shipped, tooling = [], []
+    for record in records:
+        directory = record["bom_ref"]
+        if directory.startswith(PYTHON_VENDOR_DIR + "/"):
+            # sbom_python describes these, vsdownload's moz.yaml included.
+            continue
+        (tooling if is_tooling_path(directory) else shipped).append(record)
+    return shipped, tooling, errors
 
 
 def _source_revision_and_time(repo):
@@ -148,19 +196,25 @@ def build_tooling_document(
     records, dependencies = npm_records(topsrcdir, dev=True)
     log(f"{len(records)} npm packages that only build the bundles.")
 
+    _, manifests, errors = _manifest_records(repo, topsrcdir, log)
+    if errors and strict:
+        raise SbomError(f"{len(errors)} manifest(s) failed to load.")
+    records.extend(manifests)
+    log(f"{len(manifests)} vendored test, benchmark and tooling libraries.")
+
     # What mach, the build system and the test harnesses run on.
     packages, python_edges = python_records(topsrcdir)
     records.extend(packages)
     dependencies.update(python_edges)
     log(f"{len(packages)} vendored Python packages.")
 
-    # The crates only the tests and the tools build, which the product
-    # document leaves out.
-    _, crates, crate_edges, kinds = _crate_records(topsrcdir, topobjdir, substs, log)
+    # The crates only the tests, the tools and the build scripts build, which
+    # the product document leaves out.
+    _, crates, _, crate_edges, kinds = _crate_records(topsrcdir, topobjdir, substs, log)
     records.extend(crates)
     dependencies.update(crate_edges)
     if kinds:
-        log(f"{len(crates)} test and tooling crates.")
+        log(f"{len(crates)} build, test and tooling crates.")
     elif strict:
         raise SbomError(
             "cargo metadata unavailable; tooling crates cannot be told apart."
@@ -221,7 +275,6 @@ def build_document(
     asks for a hard failure.
     """
     from mozbuild.vendor.sbom import (
-        collect_records,
         components_for_unmatched,
         load_license_notices,
         merge_license_notices,
@@ -233,36 +286,35 @@ def build_document(
         gradle_records,
     )
     from mozbuild.vendor.sbom_npm import npm_records, upgrade_manifest_purls
-    from mozbuild.vendor.sbom_python import VENDOR_DIR as PYTHON_VENDOR_DIR
 
     substs = substs or {}
     log = log or (lambda message: None)
 
-    records, errors = collect_records(repo, topsrcdir, log=log)
+    # The test suites, benchmarks and vendored Python packages build or test
+    # the product rather than ship in it; the build tooling document has them.
+    records, manifest_tooling, errors = _manifest_records(repo, topsrcdir, log)
     if errors and strict:
         raise SbomError(f"{len(errors)} manifest(s) failed to load.")
-    # The vendored Python packages, vsdownload's moz.yaml included, build the
-    # product rather than ship in it; the build tooling document has them.
-    records = [
-        record
-        for record in records
-        if not record["bom_ref"].startswith(PYTHON_VENDOR_DIR + "/")
-    ]
+    log(
+        f"{len(records)} vendored libraries; "
+        f"{len(manifest_tooling)} test and tooling libraries left to the build "
+        "tooling document."
+    )
 
-    # A crate only tests or tools use ships in nothing; the build tooling
-    # document has it.
-    crates, tooling, dependencies, kinds = _crate_records(
+    # A crate only tests, tools or build scripts use ships in nothing; the
+    # build tooling document has it.
+    crates, tooling, other_platforms, dependencies, kinds = _crate_records(
         topsrcdir, topobjdir, substs, log
     )
     records.extend(crates)
 
     if kinds:
-        shipped = sum(1 for c in crates if {"normal", "build"} & set(c["kinds"]))
+        shipped = sum(1 for c in crates if "normal" in c["kinds"])
         log(
             f"{len(crates)} crates: {shipped} built into the product, "
             f"{len(crates) - shipped} not reached by cargo metadata; "
-            f"{len(tooling)} test and tooling crate(s) left to the build tooling "
-            "document.",
+            f"{len(tooling)} build, test and tooling crate(s) left to the build "
+            "tooling document.",
         )
     else:
         log(
@@ -316,6 +368,7 @@ def build_document(
                 records,
                 notices,
                 lambda path: os.path.isfile(os.path.join(topsrcdir, path)),
+                elsewhere=manifest_tooling + tooling + other_platforms,
             )
         )
         product_notices = unattached_notices(records, notices)
