@@ -212,7 +212,10 @@ Components come from four sources, because none alone covers the tree:
   `testing` directory, or under one of `TOOLING_PATHS` (`sbom.py`:
   googletest, the WebKit benchmarks, the fuzzers and linters), describes a
   test suite or a tool and goes to the
-  {ref}`build tooling document <build_tooling_sbom>`.
+  {ref}`build tooling document <build_tooling_sbom>`. A manifest none of
+  whose `moz.build` files that compile sources the configuration traverses
+  describes code another platform builds and is left out: pipewire on
+  Windows, perfetto off Android.
 - **`Cargo.lock`** describes `third_party/rust`, which `moz.yaml` does not:
   one component per third-party crate, with its exact version, a `pkg:cargo`
   package URL, the SHA-256 crates.io publishes for the `.crate` archive, and
@@ -258,6 +261,11 @@ Components come from four sources, because none alone covers the tree:
   closure, in which GeckoView is a single component whose own SBOM describes
   its contents.
 
+- **`PREBUILT_LIBRARIES`** (`sbom.py`) describes the prebuilt libraries the
+  Windows package bundles, which nothing vendors into the tree: the DirectX
+  Shader Compiler and the Windows App SDK runtime. Each is reported where a
+  license notice names one of its files, with the version or revision of its
+  fetch task in `taskcluster/kinds/fetch/toolchains.yml`.
 - **`LICENSES` declarations** cover everything else: one component per notice
   whose paths no manifest or crate already covers, carrying the notice id and
   the SPDX expression where one is known.
@@ -325,6 +333,7 @@ Metadata CycloneDX has no field for is recorded as `moz:`-prefixed properties:
 | `moz:moz-yaml.path` | The manifest this component came from |
 | `moz:bugzilla.product`, `moz:bugzilla.component` | Where to file bugs |
 | `moz:origin.release`, `moz:origin.notes` | Free-form `origin` fields |
+| `moz:origin.revision` | The commit hash, where the version is the release instead |
 | `moz:vendoring.source-hosting`, `moz:vendoring.vendor-directory` | `vendoring` fields |
 | `moz:license.notice-ids` | The `about:license` notices covering this component |
 | `moz:cargo.source`, `moz:cargo.license-file` | For components derived from `Cargo.lock` |

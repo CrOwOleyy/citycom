@@ -148,6 +148,7 @@ import org.mozilla.fenix.home.sessioncontrol.SessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlControllerCallback
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
 import org.mozilla.fenix.home.sports.SportsWidgetController
+import org.mozilla.fenix.home.sports.createSportsWidgetShareThumbnail
 import org.mozilla.fenix.home.store.HomeToolbarStoreBuilder
 import org.mozilla.fenix.home.store.HomepageState
 import org.mozilla.fenix.home.termsofuse.DefaultPrivacyNoticeBannerController
@@ -1732,7 +1733,18 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     SportsWidgetController(
                         navController = findNavController(),
                         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
+                        shareUseCases = requireComponents.useCases.shareUseCases,
                         settings = requireComponents.settings,
+                        shareTitle =
+                            getString(
+                                R.string.wrex_widget_share_title,
+                                getString(R.string.firefox),
+                                getString(R.string.wrex_widget_team_name),
+                            ),
+                        createShareThumbnail = {
+                            createSportsWidgetShareThumbnail(requireContext().applicationContext)
+                        },
+                        scope = viewLifecycleOwner.lifecycleScope,
                     ),
             )
     }
