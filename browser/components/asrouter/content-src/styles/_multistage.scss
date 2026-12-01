@@ -295,7 +295,8 @@ html {
   --mr-smart-window-background-gradient: radial-gradient(190% 105% at 50% 90%, light-dark(#FDF3F2, #4E243F) 0%, light-dark(#ECE4FB, #311764) 100%);
   --mr-screen-background-color: light-dark(var(--color-gray-0), var(--color-gray-70));
   --single-select-border-color: var(--color-gray-60);
-  --single-select-hover-color: light-dark(var(--color-gray-20), var(--color-gray-70));
+  // fallback values can be removed after Nova has reached release
+  --single-select-hover-color: light-dark(var(--color-violet-desaturated-10, var(--color-gray-20)), var(--color-violet-desaturated-70, var(--color-gray-70)));
   --carousel-peek-card-width: 348px;
   --carousel-peek-card-height: 190px;
   --carousel-peek-card-button-size: 11px;
@@ -685,6 +686,7 @@ html {
           transition-delay: var(--entrance-delay);
         }
 
+        /* these classes are used in animations with translate, so we need non-logical inset properties */
         &.bottom-left {
           --entrance-block: var(--entrance-distance);
           --entrance-inline: calc(-1 * var(--entrance-distance));
@@ -839,6 +841,7 @@ html {
       .corner-image {
         position: absolute;
 
+        /* these classes are used in animations with translate, so we need non-logical inset properties */
         &.bottom-left {
           bottom: 0;
           left: 0;
@@ -987,6 +990,10 @@ html {
 
   .screen.AW_AI_KILLSWITCH .single-select-notice-region {
     max-width: var(--size-layout-xlarge);
+  }
+
+  .screen.AW_MODEL_CHOICE .tiles-single-select-section .select-item {
+    max-width: var(--size-layout-xsmall);
   }
 
   .screen {
@@ -3137,7 +3144,7 @@ html {
         top: calc(100% - 0.15em);
         width: 100%;
         height: 0.3em;
-        left: 0;
+        inset-inline-start: 0;
         z-index: -1;
         transform: scaleY(3);
       }
@@ -3357,13 +3364,13 @@ html {
           color: white;
           padding: var(--space-xxsmall) var(--space-small);
           position: absolute;
-          right: 1px;
+          inset-inline-end: 1px;
           top: -10px;
           line-height: 1;
 
           @media (-moz-pref('browser.nova.enabled')) {
             border-radius: var(--border-radius-xlarge);
-            right: 10px;
+            inset-inline-end: 10px;
             top: -12px;
             align-content: center;
           }
@@ -3373,7 +3380,7 @@ html {
             background-color: var(--button-background-color-primary);
             color: var(--button-text-color-primary);
             position: relative;
-            right: unset;
+            inset-inline-end: unset;
             top: unset;
             line-height: 0.75;
             width: 100%;
@@ -3412,6 +3419,7 @@ html {
 
         .icon {
           outline: none;
+          -moz-context-properties: fill;
         }
 
         .text {
@@ -4437,8 +4445,7 @@ html {
     position: absolute;
     z-index: 2;
     top: 0;
-    left: auto;
-    right: 0;
+    inset-inline: auto 0;
     box-sizing: border-box;
     padding: 0;
     margin: var(--space-large);

@@ -112,9 +112,8 @@ async function withToolCallFixture(task) {
       captureChatRequest,
     });
   } finally {
-    await mockEngineManager.rejectAllRequests();
+    await mockEngineManager.cleanupMocks();
     await Promise.allSettled(fetchPromises);
-    mockEngineManager.cleanupMocks();
     activeWindowStub.restore();
     BrowserTestUtils.removeTab(tab);
     await new Promise(resolve => server.stop(resolve));
@@ -680,7 +679,7 @@ add_task(async function test_invalid_search_preserves_handoff() {
         Assert.ok(handoffStub.calledOnce, "The next round hands off");
         Assert.ok(runSearchStub.calledOnce, "The search handoff tool runs");
         mockSearchManager.rejectAllRequests();
-        mockEngineManager.rejectAllRequests();
+        await mockEngineManager.cleanupMocks();
         await fetchPromise;
         mockEngineManager.assertAllRequestsHandled();
       }
@@ -697,6 +696,8 @@ add_task(async function test_invalid_search_preserves_handoff() {
 add_task(async function test_answers_search_preserves_other_calls_on_failure() {
   await SpecialPowers.pushPrefEnv({
     set: [[SEARCH_THE_WEB_ANSWERS_PREF, true]],
+    // The answers path only runs on the default model endpoint.
+    clear: [["browser.smartwindow.endpoint"]],
   });
   try {
     for (const scenario of ["success", "empty_query", "no_answer"]) {
@@ -902,6 +903,7 @@ add_task(async function test_search_failure_hands_off() {
         [SEARCH_THE_WEB_FAST_PREF, path === "fast"],
         [SEARCH_THE_WEB_ANSWERS_PREF, path === "answers"],
       ],
+      clear: path === "answers" ? [["browser.smartwindow.endpoint"]] : [],
     });
     const mockSearchManager = new MockSearchManager();
     const sandbox = sinon.createSandbox();
@@ -1004,6 +1006,7 @@ add_task(async function test_search_failure_after_stop_does_not_hand_off() {
         [SEARCH_THE_WEB_FAST_PREF, path === "fast"],
         [SEARCH_THE_WEB_ANSWERS_PREF, path === "answers"],
       ],
+      clear: path === "answers" ? [["browser.smartwindow.endpoint"]] : [],
     });
     const mockSearchManager = new MockSearchManager();
     const sandbox = sinon.createSandbox();
@@ -1897,7 +1900,7 @@ add_task(async function test_abort_during_tool_stops_batch() {
             "resolved",
             "fetchWithHistory returns after the abort without another model request"
           );
-          mockEngineManager.rejectAllRequests();
+          chatEngine.rejectAllRequests();
           await settled;
           const tabsResult = conversation.messages.find(
             m =>

@@ -3454,6 +3454,7 @@ export class AIWindow extends MozLitElement {
     if (
       newMessage.role !== lazy.MESSAGE_ROLE.ASSISTANT ||
       !newMessage.memoriesApplied?.length ||
+      this.#conversation?.lastSubmitType === "resume" ||
       Services.prefs.getBoolPref(PREF_MEMORIES_HAS_SEEN_MEMORIES, false)
     ) {
       return;
@@ -3644,6 +3645,10 @@ export class AIWindow extends MozLitElement {
       if (this.#browser && actor) {
         this.#deliverConversationMessages(actor);
       }
+
+      lazy.ToolUI.markDeletedAITabCards(this.#conversation).catch(e =>
+        lazy.log.error("Failed to check for deleted Smart Pages:", e)
+      );
     } else {
       this.clearChat(conversation);
     }

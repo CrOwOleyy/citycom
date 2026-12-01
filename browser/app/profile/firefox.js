@@ -1024,7 +1024,11 @@ pref("browser.search.totalSearches", 0);
 // Feature gate for visual search.
 pref("browser.search.visualSearch.featureGate", true);
 
+#ifdef NIGHTLY_BUILD
+pref("browser.highlightToSearch.featureGate", true);
+#else
 pref("browser.highlightToSearch.featureGate", false);
+#endif
 
 // Whether the actions menu is shown when text is selected on a page.
 pref("browser.highlightToSearch.enabled", true);
@@ -2566,6 +2570,9 @@ pref("browser.smartwindow.searchTheWebAnswers", false);
 // geolocation, kept in memory.
 pref("browser.smartwindow.location.enabled", true);
 
+// Smart Window: how many identical client_error events one session records.
+pref("browser.smartwindow.telemetry.clientErrorCap", 20);
+
 // Smart Window Logging
 pref("browser.smartwindow.agentUI.logLevel", "Error");
 pref("browser.smartwindow.aiTabHistory.logLevel", "Error");
@@ -2731,6 +2738,9 @@ pref("browser.translations.enable", true);
 // Enable Firefox Select translations powered by Bergamot translations
 // engine https://browser.mt/.
 pref("browser.translations.select.enable", true);
+
+// Show the companion button in the Full-Page Translations panel.
+pref("browser.translations.companionButton.enabled", true);
 
 // Enable the Translations QuickAction in the URL bar.
 pref("browser.translations.quickAction.enabled", true);
@@ -3251,7 +3261,7 @@ pref("browser.urlbar.share-button.enabled", false);
 
 // Toggles the availability of the Tab Groups toolbar button.
 // Requires a restart to reflect state changes.
-pref("browser.toolbars.tab-groups.enabled", false);
+pref("browser.toolbars.tab-groups.enabled", true);
 
 pref("security.certerrors.felt-privacy-v1", true);
 
