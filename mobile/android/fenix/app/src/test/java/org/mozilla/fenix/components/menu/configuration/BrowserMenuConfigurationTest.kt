@@ -312,19 +312,12 @@ class BrowserMenuConfigurationTest {
     }
 
     @Test
-    fun `WHEN checking the page controls section THEN it contains navigation and bookmark items in Grid mode`() {
+    fun `WHEN checking the page controls section THEN it contains the navigation items in Grid mode and shows their titles`() {
         val pageControlsSection = BrowserMenuConfiguration.allSections().first { it.id == PAGE_CONTROLS_GROUP_ID }
         assertEquals(Grid, pageControlsSection.presentationMode)
-        assertEquals(listOf(Back, Forward, Bookmark, Share, Refresh), pageControlsSection.items)
+        assertEquals(listOf(Back, Forward, Share, Refresh), pageControlsSection.items)
         assertTrue(pageControlsSection.isSticky)
-        assertFalse(pageControlsSection.showTitles)
-    }
-
-    @Test
-    fun `WHEN getting all the browser menu sections THEN only the page controls hide the titles of their items`() {
-        val sectionsHidingTitles = BrowserMenuConfiguration.allSections().filterNot { it.showTitles }.map { it.id }
-
-        assertEquals(listOf(PAGE_CONTROLS_GROUP_ID), sectionsHidingTitles)
+        assertTrue(pageControlsSection.showTitles)
     }
 
     @Test
@@ -441,7 +434,7 @@ class BrowserMenuConfigurationTest {
                 items =
                     listOf(
                         CustomizedItemInfo(Translate.id),
-                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, FenixMenuItem.SummarizePage.id)),
+                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, SummarizePage.id)),
                         CustomizedItemInfo(FindInPage.id),
                     ),
                 hiddenItems = listOf(CustomizedItemInfo(DesktopSite.id), CustomizedItemInfo(Extensions.id)),
@@ -455,7 +448,7 @@ class BrowserMenuConfigurationTest {
             )
 
         assertEquals(
-            listOf(Translate, More(listOf(Print, FenixMenuItem.SummarizePage)), FindInPage),
+            listOf(Translate, More(listOf(Print, SummarizePage)), FindInPage),
             configuration.first { it.id == TOOLS_GROUP_ID }.items,
         )
     }
@@ -497,10 +490,9 @@ class BrowserMenuConfigurationTest {
                         items =
                             listOf(
                                 CustomizedItemInfo(FindInPage.id),
-                                CustomizedItemInfo("more", subItemIds = listOf(FenixMenuItem.SummarizePage.id)),
+                                CustomizedItemInfo("more", subItemIds = listOf(SummarizePage.id)),
                             ),
-                        hiddenItems =
-                            listOf(CustomizedItemInfo(Extensions.id), CustomizedItemInfo(FenixMenuItem.OpenInApp.id)),
+                        hiddenItems = listOf(CustomizedItemInfo(Extensions.id), CustomizedItemInfo(OpenInApp.id)),
                     )
             )
         val customization = menuInfo(shown = listOf(TOOLS_GROUP_ID))
@@ -641,7 +633,7 @@ class BrowserMenuConfigurationTest {
                 items =
                     listOf(
                         CustomizedItemInfo(Translate.id),
-                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, FenixMenuItem.SummarizePage.id)),
+                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, SummarizePage.id)),
                         CustomizedItemInfo(FindInPage.id),
                     ),
                 hiddenItems = listOf(CustomizedItemInfo(DesktopSite.id), CustomizedItemInfo(Extensions.id)),
@@ -650,7 +642,7 @@ class BrowserMenuConfigurationTest {
         val sections = BrowserMenuConfiguration.allSections(mapOf(TOOLS_GROUP_ID to toolsInfo))
 
         assertEquals(
-            listOf(Translate, More(listOf(Print, FenixMenuItem.SummarizePage)), FindInPage),
+            listOf(Translate, More(listOf(Print, SummarizePage)), FindInPage),
             sections.first { it.id == TOOLS_GROUP_ID }.items,
         )
         assertEquals(
@@ -668,6 +660,7 @@ class BrowserMenuConfigurationTest {
                         sectionId = TOOLS_GROUP_ID,
                         items =
                             listOf(
+                                CustomizedItemInfo("bookmark"),
                                 CustomizedItemInfo("find_in_page"),
                                 CustomizedItemInfo("desktop_site"),
                                 CustomizedItemInfo("extensions"),

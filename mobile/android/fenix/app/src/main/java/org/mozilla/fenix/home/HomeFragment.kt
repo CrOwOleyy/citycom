@@ -1308,6 +1308,11 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         components.useCases.sessionUseCases.updateLastAccess()
 
         evaluateMessagesForMicrosurvey(components)
+
+        val appStore = components.appStore
+        if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
+            appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
+        }
     }
 
     private fun evaluateMessagesForMicrosurvey(components: Components) =
@@ -1731,6 +1736,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     ),
                 sportsWidgetController =
                     SportsWidgetController(
+                        appStore = requireComponents.appStore,
                         navController = findNavController(),
                         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
                         shareUseCases = requireComponents.useCases.shareUseCases,

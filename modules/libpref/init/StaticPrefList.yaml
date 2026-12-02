@@ -8159,6 +8159,13 @@
     mirror: always
 #endif
 
+# Whether to always use the avar v2 polyfill even if the platform rasterizer
+# supports it.
+- name: gfx.font_rendering.avar2.force_polyfill
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 - name: gfx.font_rendering.opentype_svg.enabled
   type: RelaxedAtomicBool
   value: true
@@ -21501,15 +21508,6 @@
   mirror: always
 
 #ifdef XP_MACOSX
-
-# Whether direct touches (a touch display, or an iPad through Sidecar) go
-# through Gecko's touch event and APZ pipeline. If false, they're left to
-# AppKit, which emulates mouse events for them unless the app sets
-# NSIsTouchNative.
-- name: widget.macos.direct-touch.enabled
-  type: bool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
 
 # If true, use native NSPopover for arrow panel popups (type="arrow") on macOS
 # Someone like Zen browser will use this pref by default, so

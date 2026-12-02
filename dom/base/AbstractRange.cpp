@@ -159,6 +159,30 @@ void AbstractRange::UnmarkDescendants(nsINode& aNode) {
   }
 }
 
+// static
+void AbstractRange::MarkInsertedContent(nsIContent& aFirstNewContent,
+                                        const nsIContent* aEndOfNewContent) {
+  MOZ_ASSERT(aFirstNewContent.GetParentNode()->IsMaybeSelected());
+  for (nsIContent* child = &aFirstNewContent; child != aEndOfNewContent;
+       child = child->GetNextSibling()) {
+    if (!child
+             ->IsDescendantOfClosestCommonInclusiveAncestorForRangeInSelection()) {
+      MarkDescendants(*child);
+      child->SetDescendantOfClosestCommonInclusiveAncestorForRangeInSelection();
+    }
+  }
+}
+
+// static
+void AbstractRange::UnmarkContentWillBeRemoved(nsIContent& aChild) {
+  MOZ_ASSERT(aChild.GetParentNode()->IsMaybeSelected());
+  if (aChild
+          .IsDescendantOfClosestCommonInclusiveAncestorForRangeInSelection()) {
+    aChild.ClearDescendantOfClosestCommonInclusiveAncestorForRangeInSelection();
+    UnmarkDescendants(aChild);
+  }
+}
+
 // NOTE: If you need to change default value of members of AbstractRange,
 //       update Range::Create(nsINode* aNode) and ClearForReuse() too.
 AbstractRange::AbstractRange(nsINode* aNode, bool aIsRange,
@@ -526,6 +550,9 @@ void AbstractRange::RegisterClosestCommonInclusiveAncestor(nsINode* aNode) {
   MOZ_DIAGNOSTIC_ASSERT(!isInList());
   ranges->insertBack(this);
   aNode->SetClosestCommonInclusiveAncestorForRangeInSelection();
+  if (IsRange()) {
+    AsRange()->UpdateEnabledCallbacks();
+  }
 }
 
 void AbstractRange::UnregisterClosestCommonInclusiveAncestor(
@@ -563,6 +590,9 @@ void AbstractRange::UnregisterClosestCommonInclusiveAncestor(
     UnmarkDescendants(*oldClosestCommonInclusiveAncestor);
   }
   oldClosestCommonInclusiveAncestor = nullptr;
+  if (IsRange()) {
+    AsRange()->UpdateEnabledCallbacks();
+  }
 }
 
 void AbstractRange::UpdateCommonAncestorIfNecessary() {
