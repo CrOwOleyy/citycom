@@ -1967,6 +1967,10 @@ nsresult NS_NewURI(nsIURI** aURI, const nsACString& aSpec,
         .Finalize(aURI);
   }
 
+  if (scheme.EqualsLiteral("ai")) {
+    return NewStandardURI(aSpec, aCharset, aBaseURI, -1, aURI);
+  }
+
   if (scheme.EqualsLiteral("moz-extension")) {
     RefPtr<mozilla::net::ExtensionProtocolHandler> handler =
         mozilla::net::ExtensionProtocolHandler::GetSingleton();
@@ -3400,6 +3404,25 @@ bool NS_IsOffline() {
     ios->GetConnectivity(&connectivity);
   }
   return offline || !connectivity;
+}
+
+bool NS_IsProcFilePath(nsIFile* aFile) {
+#ifdef XP_UNIX
+  if (!StaticPrefs::network_file_block_proc_enabled()) {
+    return false;
+  }
+  auto isProcPath = [](const nsACString& aPath) {
+    nsDependentCSubstring path(aPath);
+    while (StringBeginsWith(path, "//"_ns)) {
+      path.Rebind(path, 1);
+    }
+    return path.EqualsLiteral("/proc") || StringBeginsWith(path, "/proc/"_ns);
+  };
+  nsAutoCString path;
+  return NS_SUCCEEDED(aFile->GetNativePath(path)) && isProcPath(path);
+#else
+  return false;
+#endif
 }
 
 /**

@@ -8646,7 +8646,7 @@
 # destination. Requires gfx.webrender.paths (or gfx.webrender.paths.swgl).
 - name: gfx.webrender.svg-path-solid
   type: RelaxedAtomicBool
-  value: false
+  value: true
   mirror: always
 
 # Same as gfx.webrender.svg-path-solid, for the other cases: gradient fills
@@ -15790,6 +15790,12 @@
   value: false
   mirror: always
 
+# When true, file: and jar: URLs can't load paths under /proc.
+- name: network.file.block_proc.enabled
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 # Indicates whether the `fetchpriority` attribute for elements which support it
 # (e.g. `<script>`) is enabled.
 - name: network.fetchpriority.enabled
@@ -16059,6 +16065,12 @@
 - name: network.modulepreload
   type: RelaxedAtomicBool
   value: true
+  mirror: always
+
+# Enables loading ai: URLs, which serve AI-generated content.
+- name: network.ai-scheme.enabled
+  type: RelaxedAtomicBool
+  value: false
   mirror: always
 
 # Enable 103 Early Hint status code (RFC 8297)
@@ -17264,6 +17276,14 @@
   value: true
   mirror: always
 
+# Maximum consecutive PTOs before closing an HTTP/3 connection. Set to zero
+# to disable the black-hole detector.
+- name: network.http.http3.max_pto
+  type: RelaxedAtomicUint32
+  value: 0
+  mirror: always
+  rust: true
+
 # Receive buffer size of QUIC socket
 - name: network.http.http3.recvBufferSize
   type: RelaxedAtomicInt32
@@ -17907,6 +17927,15 @@
   value: ""
   mirror: never
 
+
+# When true, chunked response bodies with lines terminated by a bare LF instead
+# of CRLF, or with control characters in chunk extensions, are rejected for
+# http:// requests sent over an HTTP/1.x connection to an HTTP or HTTPS proxy.
+- name: network.http.chunked.require_crlf
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 - name: network.http.happy_eyeballs_enabled
   type: RelaxedAtomicBool
 #if defined(ANDROID)
@@ -17936,6 +17965,21 @@
 - name: network.http.happy_eyeballs_proxy_enabled
   type: RelaxedAtomicBool
   value: @IS_NIGHTLY_BUILD@
+  mirror: always
+
+# Use Happy Eyeballs to establish the inner connection through a CONNECT
+# tunnel, instead of creating the tunnel synchronously and letting the real
+# transaction drive the CONNECT.
+- name: network.http.happy_eyeballs_tunnel_enabled
+  type: RelaxedAtomicBool
+  value: @IS_NIGHTLY_BUILD@
+  mirror: always
+
+# The time to wait before starting the next inner connection attempt through a
+# CONNECT tunnel (ms).
+- name: network.http.happy_eyeballs_inner_connection_attempt_delay
+  type: RelaxedAtomicUint32
+  value: 500
   mirror: always
 
 # The time to wait after receiving the first DNS response before moving on
@@ -20328,19 +20372,6 @@
   value: ""
   mirror: never
 
-# Is support for the new getBBox method from SVG 2 enabled?
-# See https://svgwg.org/svg2-draft/single-page.html#types-SVGBoundingBoxOptions
-- name: svg.new-getBBox.enabled
-  type: bool
-  value: true
-  mirror: always
-
-# Whether we use Moz2D Path::GetStrokedBounds to get the stroke bounds.
-- name: svg.Moz2D.strokeBounds.enabled
-  type: bool
-  value: true
-  mirror: always
-
 # Whether SVGImageElement loading is forced to be sync.
 - name: svg.image-element.force-sync-load
   type: bool
@@ -20431,7 +20462,7 @@
 
 - name: telemetry.fog.enable_fog_transport
   type: RelaxedAtomicBool
-  value: false
+  value: true
   mirror: always
 
 - name: telemetry.fog.test.decelerate_early_events

@@ -79,6 +79,8 @@ prefs = ["network.xhr.block_sync_system_requests=false"] # Bug 721336
 
 ["test_addr_in_use_error.js"]
 
+["test_ai_protocol.js"]
+
 ["test_alt-data_closeWithStatus.js"]
 
 ["test_alt-data_failed_write.js"]
@@ -557,6 +559,8 @@ skip-if = [
 
 ["test_channel_priority.js"]
 
+["test_chunked_framing_telemetry.js"]
+
 ["test_chunked_responses.js"]
 prefs = ["security.allow_eval_with_system_principal=true"]
 
@@ -790,6 +794,9 @@ skip-if = [
   "os == 'win' && msix",
 ]
 
+["test_file_proc.js"]
+run-if = ["os == 'linux'"]
+
 ["test_file_protocol.js"]
 
 ["test_file_root.js"]
@@ -810,7 +817,6 @@ skip-if = [
 ["test_gre_resources.js"]
 
 ["test_h2_0rtt_early_data_limit.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -818,7 +824,6 @@ skip-if = [
 ["test_h2_continuation_end_stream.js"]
 
 ["test_h2_renegotiation.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -829,21 +834,18 @@ prefs = ["network.http.speculative-parallel-limit=0"]
 ["test_h2proxy_connection_limit.js"]
 
 ["test_happy_eyeballs_0rtt_abandoned_requeueed.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
 ]
 
 ["test_happy_eyeballs_0rtt_fallback.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
 ]
 
 ["test_happy_eyeballs_0rtt_h1_reject.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
@@ -874,13 +876,11 @@ skip-if = [
 ["test_happy_eyeballs_dns_prefetch_reuse.js"]
 
 ["test_happy_eyeballs_h1_0rtt.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
 
 ["test_happy_eyeballs_h2_0rtt.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -1264,6 +1264,16 @@ skip-if = [
   "os == 'android'",
 ]
 
+["test_http3_proxy_late_connect_udp_response.js"]
+head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_proxy_common.js"
+run-sequentially = ["true"] # http3server
+requesttimeoutfactor = 2
+skip-if = [
+  "os == 'android'",
+  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
+  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
+]
+
 ["test_http3_proxy_no_speculative.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_proxy_common.js"
 run-sequentially = ["true"] # node server exceptions dont replay well
@@ -1319,6 +1329,13 @@ skip-if = [
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && msix", # Bug 1807925
+]
+
+["test_http3_too_many_ptos.js"]
+run-sequentially = ["true"] # http3server
+skip-if = [
+  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
+  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807925
 ]
 
 ["test_http3_trans_close.js"]
@@ -1428,7 +1445,6 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1808048
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # Bug 1808048
 ]
-run-sequentially = ["true"] # uses common port for ECH server
 
 ["test_httpssvc_retry_without_ech.js"]
 skip-if = [
@@ -1451,6 +1467,22 @@ skip-if = [
 run-sequentially = ["true"] # node server exceptions dont replay well
 
 ["test_inhibit_caching.js"]
+
+["test_inner_connection_h2_plain_tunnel.js"]
+skip-if = [
+  "os == 'android'",
+]
+
+["test_inner_connection_http11_required.js"]
+skip-if = [
+  "os == 'android'",
+]
+
+["test_inner_connection_sibling_attempts.js"]
+requesttimeoutfactor = 2
+skip-if = [
+  "os == 'android'",
+]
 
 ["test_invalid_cookie_fix.js"]
 
@@ -1677,6 +1709,9 @@ run-sequentially = ["true"] # node server exceptions dont replay well
 
 ["test_proxyconnect_https.js"]
 
+["test_proxyconnect_versions.js"]
+run-sequentially = ["true"] # node server exceptions dont replay well
+
 ["test_psl.js"]
 
 ["test_range_requests.js"]
@@ -1737,31 +1772,26 @@ run-sequentially = [
 ["test_resumable_truncate.js"]
 
 ["test_retry_0rtt.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
 ]
 
 ["test_retry_decrypt_error.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_illegal_parameter.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_psk_no_early_data.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_resumption_https_rr.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
@@ -1874,7 +1904,7 @@ skip-if = [
 
 ["test_ssl_token_cache_persist.js"]
 head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js head_ssl_token_cache_load.js"
-run-sequentially = ["true"] # tlsserver uses fixed port; profile dir must be exclusive
+run-sequentially = ["true"] # profile dir must be exclusive
 # network.ssl_tokens_cache_persistence must be set here (before xpcshell
 # initialises the IO service and SSLTokensCache::Init runs) rather than
 # in the test add_setup.
@@ -1888,7 +1918,7 @@ skip-if = [
 ]
 
 ["test_ssl_token_cache_persist_disabled.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port; profile dir must be exclusive
+run-sequentially = ["true"] # profile dir must be exclusive
 # Init() sees pref=true; the test flips it to false before profile-after-change.
 prefs = [
   "network.ssl_tokens_cache_persistence=true",
@@ -1910,7 +1940,6 @@ skip-if = [
 ]
 
 ["test_ssl_token_resumption_telemetry.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
@@ -2078,6 +2107,8 @@ skip-if = [
 
 ["test_trr_noPrefetch.js"]
 
+["test_trr_ocsp.js"]
+
 ["test_trr_preemptive_proxy_auth.js"]
 
 ["test_trr_proxy.js"]
@@ -2132,7 +2163,6 @@ skip-if = [
 ]
 
 ["test_websocket_ech.js"]
-run-sequentially = ["true"] # uses common port for ECH server
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]

@@ -483,6 +483,9 @@ pref("browser.urlbar.newtab.featureGate", false);
 pref("browser.urlbar.newtab.variantA", false);
 pref("browser.urlbar.newtab.variantB", false);
 
+// Feature gate for the <moz-urlbar> on about:privatebrowsing.
+pref("browser.urlbar.aboutprivatebrowsing.featureGate", false);
+
 // Enable a certain level of urlbar logging to the Browser Console. See
 // ConsoleInstance.webidl.
 pref("browser.urlbar.loglevel", "Error");
@@ -2529,6 +2532,9 @@ pref("browser.smartwindow.aitab.menus", false);
 #endif
 pref("browser.smartwindow.aitab.components", "");
 
+// Also stores generated pages in the storage of their ai: origin.
+pref("browser.smartwindow.aitab.ai-scheme.enabled", false);
+
 // Off until the model's use of manage_tabs' include_chat_tab is evaluated.
 pref("browser.smartwindow.manageTabs.includeChatTab", false);
 
@@ -2982,6 +2988,9 @@ pref("privacy.webrtc.showIndicatorsOnMacos14AndAbove", true);
 // Testing pref: adds artificial delay (in ms) to gUM requests in webrtc-preview.
 // Used for testing abort logic. 0 means no delay.
 pref("privacy.webrtc.preview.testGumDelayMs", 0);
+
+// Enable new screen sharing UI.
+pref("browser.screensharing-revamp.enabled", false);
 
 // Enable Smartblock embed placeholders
 pref("extensions.webcompat.smartblockEmbeds.enabled", true);
@@ -3795,6 +3804,15 @@ pref("browser.firefox-view.virtual-list.enabled", true);
 // If the user has seen the pdf.js feature tour this value reflects the tour
 // message id, the id of the last screen they saw, and whether they completed the tour
 pref("browser.pdfjs.feature-tour", "{\"screen\":\"\",\"complete\":false}");
+
+// Enables the infobar that prompts users to set Firefox as the default app to open PDFs
+pref("browser.aboutpdf.defaultInfoBar.enabled", false);
+
+// Sets limit for the number of times the default PDF infobar is shown to users
+pref("browser.aboutpdf.defaultInfoBar.impressionLimit", 3);
+
+// Increments each time the default PDF infobar is shown to users
+pref("browser.aboutpdf.defaultInfoBar.impressionCount", 0);
 
 // Parameters for the swipe-to-navigation icon.
 //
