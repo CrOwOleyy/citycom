@@ -40,6 +40,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
+  FullZoom: "moz-src:///browser/components/tabbrowser/FullZoom.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
   LightweightThemeConsumer:
     "resource://gre/modules/LightweightThemeConsumer.sys.mjs",
@@ -143,13 +144,6 @@ ChromeUtils.defineLazyGetter(this, "fxAccounts", () => {
   return ChromeUtils.importESModule(
     "resource://gre/modules/FxAccounts.sys.mjs"
   ).getFxAccountsSingleton();
-});
-
-ChromeUtils.defineLazyGetter(this, "FullZoom", () => {
-  const { FullZoom } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/tabbrowser/FullZoom.sys.mjs"
-  );
-  return FullZoom.forWindow(window);
 });
 
 XPCOMUtils.defineLazyScriptGetter(
@@ -2660,7 +2654,11 @@ var XULBrowserWindow = {
     _aTotalProgress
   ) {
     if (FullZoom.updateBackgroundTabs) {
-      FullZoom.onLocationChange(gBrowser.currentURI, true);
+      FullZoom.onLocationChange(
+        gBrowser.currentURI,
+        true,
+        gBrowser.selectedBrowser
+      );
     }
 
     // Docshell should normally take care of hiding the tooltip, but we need to do it
@@ -5125,10 +5123,10 @@ var ConfirmationHint = {
       this._panel.classList.add("with-checkmark");
     }
 
-    // The timeout value used here allows the panel to stay open for
-    // 3s after the text transition (duration=120ms) has finished.
-    // If there is a description, we show for 6s after the text transition.
-    this._duration = showDescription ? 6000 : 3000;
+    // The panel stays open for the visible duration after the text transition
+    // has finished, or twice as long if there is a description.
+    let visibleDuration = this.getMotionDuration("duration-visible");
+    this._duration = showDescription ? visibleDuration * 2 : visibleDuration;
 
     if (this._panel.state == "open") {
       // A hint is already showing: openPopup below would be a no-op and no
@@ -5167,9 +5165,29 @@ var ConfirmationHint = {
    */
   _startAutoHideTimer() {
     this._animationBox.setAttribute("animate", "true");
-    this._timerID = setTimeout(() => {
-      this._panel.hidePopup(true);
-    }, this._duration + 120);
+    this._timerID = setTimeout(
+      () => {
+        this._panel.hidePopup(true);
+      },
+      this._duration + this.getMotionDuration("duration-enter")
+    );
+  },
+
+  /**
+   * Returns the value in milliseconds of a --confirmation-hint-motion-* token.
+   *
+   * @param {string} name
+   *        The token name without the --confirmation-hint-motion- prefix.
+   * @returns {number}
+   */
+  getMotionDuration(name) {
+    return (
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          `--confirmation-hint-motion-${name}`
+        )
+      ) || 0
+    );
   },
 
   _reset() {

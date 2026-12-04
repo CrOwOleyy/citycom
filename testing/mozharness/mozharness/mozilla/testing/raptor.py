@@ -840,9 +840,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             if value and arg not in self.config.get("raptor_cmd_line_args", []):
                 setattr(self, details["dest"], value)
 
-    # We accept some configuration options from the try commit message in the
-    # format mozharness: <options>. Example try commit message: mozharness:
-    # --geckoProfile try: <stuff>
     def query_gecko_profile_options(self):
         gecko_results = []
         # If gecko_profile is set, we add that to Raptor's options
@@ -882,6 +879,10 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         abs_dirs["abs_test_install_dir"] = os.path.join(
             abs_dirs["abs_work_dir"], "tests"
         )
+        abs_dirs["abs_app_install_dir"] = os.path.join(
+            abs_dirs["abs_work_dir"],
+            self.config.get("app_install_dir") or "application",
+        )
 
         # When running on an emulator, AndroidMixin.start_emulator / adb_path
         # expect the SDK and AVD directories in abs_dirs; these are not part of
@@ -899,7 +900,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         return self.abs_dirs
 
     def install_chrome_android(self):
-        """Install Google Chrome for Android in production from tooltool"""
+        """Enable the preinstalled Google Chrome for Android in production"""
         if self.app != "chrome-m":
             self.info("Google Chrome for Android not required")
             return
@@ -1485,8 +1486,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         )
         if os.path.exists(env["XPCSHELL_PATH"]) and not self.run_local:
             dest = os.path.join(
-                self.query_abs_dirs()["abs_work_dir"],
-                "application",
+                self.query_abs_dirs()["abs_app_install_dir"],
                 "firefox",
                 "xpcshell.exe",
             )

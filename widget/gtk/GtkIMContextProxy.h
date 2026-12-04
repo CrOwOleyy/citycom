@@ -8,6 +8,7 @@
 #include <glib.h>
 
 #include "mozilla/OwningNonNull.h"
+#include "nsString.h"
 
 struct _cairo_rectangle_int;
 using GdkRectangle = _cairo_rectangle_int;
@@ -15,12 +16,13 @@ struct _GtkIMContext;
 using GtkIMContext = _GtkIMContext;
 struct _GdkEventKey;
 using GdkEventKey = _GdkEventKey;
-struct _PangoAttrList;
-using PangoAttrList = _PangoAttrList;
+
+class nsIGtkIMContextEmulator;
 
 namespace mozilla::widget {
 
 class IMContextWrapper;
+class PangoAttrListProxy;
 
 /**
  * IMContextProxy class is a proxy to access IMContext of GTK with any API.
@@ -44,6 +46,9 @@ class GtkIMContextProxy final {
 
   explicit operator bool() const { return !!mContext; }
 
+  void ConnectEmulator(nsIGtkIMContextEmulator& aEmulator);
+  void DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator);
+
   void Destroy();
   void ConnectSignals();
 
@@ -53,7 +58,7 @@ class GtkIMContextProxy final {
   [[nodiscard]] const char* GetContextId() const;
   // gtk_im_context_get_preedit_string
   void GetPreeditString(nsACString& aPreeditString,
-                        PangoAttrList** aAttrs = nullptr,
+                        PangoAttrListProxy* aAttrs = nullptr,
                         int32_t* aCursorPos = nullptr) const;
   // gtk_im_context_set_cursor_location
   void SetCursorLocation(const GdkRectangle& aCursorRect) const;
@@ -96,6 +101,9 @@ class GtkIMContextProxy final {
 
   OwningNonNull<IMContextWrapper> mIMContextWrapper;
   GtkIMContext* mContext;
+  nsCOMPtr<nsIGtkIMContextEmulator> mEmulator;
+  // Temporary storage for GetContextId when we're connected to an emulator.
+  mutable nsCString mEmulatorContextId;
   ContextType mContextType;
 #ifdef DEBUG
   mutable bool mAssumeNoScriptToRun;
@@ -123,6 +131,8 @@ class GtkIMContextProxy final {
                                   const GtkIMContextProxy& aProxy) {
     return aStream << format_as(aProxy);
   }
+
+  friend class GtkIMETester;  // For allowing to access signal listeners.
 };
 
 }  // namespace mozilla::widget

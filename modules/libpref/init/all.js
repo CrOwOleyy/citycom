@@ -1795,7 +1795,7 @@ pref("middlemouse.scrollbarPosition", false);
 //      "delta_multiplier_y" pref affects the scroll speed.
 // 5: Zoom in or out (pinch zoom).
 pref("mousewheel.default.action", 1);
-pref("mousewheel.with_alt.action", 2);
+pref("mousewheel.with_alt.action", 1);
 pref("mousewheel.with_control.action", 3);
 // Command key on Mac, Windows log key on Windows and Linux
 pref("mousewheel.with_meta.action", 1);
@@ -3109,7 +3109,9 @@ pref("extensions.webextensions.keepStorageOnUninstall", false);
 pref("extensions.webextensions.keepUuidOnUninstall", false);
 // Redirect basedomain used by identity api
 pref("extensions.webextensions.identity.redirectDomain", "extensions.allizom.org");
-pref("extensions.webextensions.restrictedDomains", "accounts-static.cdn.mozilla.net,accounts.firefox.com,addons.cdn.mozilla.net,addons.mozilla.org,api.accounts.firefox.com,content.cdn.mozilla.net,discovery.addons.mozilla.org,oauth.accounts.firefox.com,profile.accounts.firefox.com,support.mozilla.org,sync.services.mozilla.com");
+pref("extensions.webextensions.restrictedDomains", "accounts-static.cdn.mozilla.net,addons.cdn.mozilla.net,addons.mozilla.org,api.accounts.firefox.com,content.cdn.mozilla.net,discovery.addons.mozilla.org,oauth.accounts.firefox.com,profile.accounts.firefox.com,support.mozilla.org,sync.services.mozilla.com");
+// FxA sign-in host, guarded so approved password managers can work there.
+pref("extensions.guards.fxa", "accounts.firefox.com");
 
 // Whether the add-on manager loads generated widgets.
 #ifdef NIGHTLY_BUILD
@@ -3909,6 +3911,9 @@ pref("services.common.log.logger.tokenserverclient", "Debug");
   pref("remote.experimental.dynamicstart.banner.enabled", true);
   pref("remote.experimental.dynamicstart.connectionbanner.enabled", true);
 
+  // Restrict dynamically started WebDriver sessions to a single container.
+  pref("remote.experimental.dynamicstart.containerisolation.enabled", true);
+
   // Defines the verbosity of the internal logger.
   //
   // Available levels are, in descending order of severity, "Trace", "Debug",
@@ -4120,7 +4125,7 @@ pref("extensions.formautofill.addresses.capture.enabled", true);
 #endif
 pref("extensions.formautofill.addresses.ignoreAutocompleteOff", true);
 // Supported countries need to follow ISO 3166-1 to align with "browser.search.region"
-pref("extensions.formautofill.addresses.supportedCountries", "US,CA,GB,FR,DE,BR,ES,JP,AT,IN,IT,PL,AU,NL");
+pref("extensions.formautofill.addresses.supportedCountries", "US,CA,GB,FR,DE,BR,ES,JP,AT,IN,IT,PL,AU,NL,MX,CH");
 
 // Move desktop addresses to the Application Services autofill store. Read at
 // startup and watched afterwards: the addresses are copied over to the store

@@ -90,7 +90,6 @@ import mozilla.components.support.utils.ext.navigateToDefaultBrowserAppsSettings
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.BrowserDirection
 import org.mozilla.fenix.GleanMetrics.HomeScreen
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.OnLongPressedListener
@@ -171,6 +170,7 @@ import org.mozilla.fenix.home.ui.Homepage
 import org.mozilla.fenix.home.ui.MiddleSearchPinState
 import org.mozilla.fenix.home.ui.WallpaperBackground
 import org.mozilla.fenix.home.ui.rememberMiddleSearchPinState
+import org.mozilla.fenix.ipprotection.recordProxyUnavailable
 import org.mozilla.fenix.ipprotection.store.Surface as IPProtectionSurface
 import org.mozilla.fenix.ipprotection.ui.IPProtectionBottomSheetFragment
 import org.mozilla.fenix.messaging.DefaultMessageController
@@ -1310,6 +1310,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         evaluateMessagesForMicrosurvey(components)
 
         val appStore = components.appStore
+        appStore.dispatch(AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = true))
         if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
             appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
         }
@@ -1324,6 +1325,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         // Counterpart to the update in onResume to keep the last access timestamp of the selected
         // tab up-to-date.
         requireComponents.useCases.sessionUseCases.updateLastAccess()
+
+        requireComponents.appStore.dispatch(
+            AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = false)
+        )
     }
 
     override fun onStop() {
@@ -1628,12 +1633,13 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     }
 
     private fun initIpProtectionBindings(view: View) {
+        val ipProtectionStore = requireComponents.ipProtection.store
         ipProtectionWarningBinding.set(
             feature =
                 IPProtectionWarningBinding(
-                    store = requireComponents.ipProtection.store,
+                    store = ipProtectionStore,
                     proxyUnavailable = {
-                        Vpn.proxyUnavailable.record()
+                        ipProtectionStore.recordProxyUnavailable()
                         findNavController().navigate(HomeFragmentDirections.actionGlobalIpProtectionUnavailableDialog())
                     },
                 ),

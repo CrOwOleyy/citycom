@@ -29,6 +29,7 @@ var DBUS_SESSION_BUS_PID = 0; // eslint-disable-line no-unused-vars
 var DBUS_MOCK = null;
 var gdbusCmd = null;
 
+// Returns the exit code and the output of gdbus.
 async function callDbusMethod(objectPath, methodName, args) {
   let mockProcess = await Subprocess.call({
     command: gdbusCmd,
@@ -44,7 +45,13 @@ async function callDbusMethod(objectPath, methodName, args) {
       ...args,
     ],
   });
-  return mockProcess.wait();
+  let stdout = "";
+  let string;
+  while ((string = await mockProcess.stdout.readString())) {
+    stdout += string;
+  }
+  let { exitCode } = await mockProcess.wait();
+  return { exitCode, stdout };
 }
 
 // Launches a D-Bus daemon that the tests will run under, and sets it (via
@@ -54,9 +61,13 @@ async function callDbusMethod(objectPath, methodName, args) {
 // depending on the details of the specific portal they have installed.
 async function startPortalMock(aInterfaceName) {
   // Start and use a separate message bus for the tests, to not interfere with
-  // the current's session message bus.
+  // the current's session message bus. Without DISPLAY, dbus-launch doesn't
+  // store the bus address on the X display, which can fail with an X error
+  // when another test does the same in parallel, and leave us without a bus.
   let dbus = await Subprocess.call({
     command: await Subprocess.pathSearch("dbus-launch"),
+    environment: { DISPLAY: null },
+    environmentAppend: true,
   });
   await dbus.wait();
   let stdout = await dbus.stdout.readString();
@@ -73,6 +84,8 @@ async function startPortalMock(aInterfaceName) {
       default:
     }
   }
+
+  Assert.ok(DBUS_SESSION_BUS_ADDRESS, "dbus-launch started a bus");
 
   gdbusCmd = await Subprocess.pathSearch("gdbus");
 
@@ -101,7 +114,9 @@ async function startPortalMock(aInterfaceName) {
   }, "waiting for dbusmock");
 
   registerCleanupFunction(async function () {
-    await DBUS_MOCK.kill();
+    // Kill it right away: with a grace period, kill() kills it again if it
+    // hasn't seen it exit by then, which fails if it has exited meanwhile.
+    await DBUS_MOCK.kill(0);
     // XXX: While this works locally, it consistently fails when tests are run
     // in CI, with "xpcshell return code: -15". This needs to be investigated
     // further. This leaves a stray dbus-daemon process behind,

@@ -921,7 +921,8 @@ void nsWindow::Show(bool aState) {
 
 #ifdef MOZ_LOGGING
   LOG("nsWindow::Show state %d frame %s\n", aState, GetFrameTag().get());
-  if (!aState && mSourceDragContext && GdkIsWaylandDisplay()) {
+  if (!aState && GdkIsWaylandDisplay() &&
+      nsDragSessionSource::IsSourceWindow(this)) {
     LOG("  closing Drag&Drop source window, D&D will be canceled!");
   }
 #endif
@@ -4929,12 +4930,17 @@ void nsWindow::NativeMoveResize(bool aMoved, bool aResized) {
   // the request is granted.
   bool isOrWillBeVisible = mHasReceivedSizeAllocate || mNeedsShow || mIsShown;
   if (!isOrWillBeVisible || IsPopup()) {
+    // The requests describe the outer frame, which includes any CSD
+    // decorations, whereas mClientArea excludes them.
+    auto clientRect = frameRect;
+    clientRect.Deflate(mClientMargin);
     if (aResized) {
-      mClientArea.SizeTo(mLastSizeRequest);
+      mClientArea.SizeTo(clientRect.Size());
     }
     if (aMoved) {
-      mClientArea.MoveTo(mLastMoveRequest);
-      NotifyWindowMoved(mClientArea.TopLeft());
+      mClientArea.MoveTo(clientRect.TopLeft());
+      // Report the outer position, like RecomputeBounds() does.
+      NotifyWindowMoved(frameRect.TopLeft());
     }
     if (aResized) {
       DispatchResized();
@@ -7621,14 +7627,10 @@ void nsWindow::OnUnmap() {
     mIsMapped = false;
     mHasReceivedSizeAllocate = false;
 
-    if (mSourceDragContext) {
-      static auto sGtkDragCancel =
-          (void (*)(GdkDragContext*))dlsym(RTLD_DEFAULT, "gtk_drag_cancel");
-      if (sGtkDragCancel) {
-        LOGDRAG("nsWindow::OnUnmap() Drag cancel");
-        sGtkDragCancel(mSourceDragContext);
-        mSourceDragContext = nullptr;
-      }
+    if (RefPtr<nsDragSessionSource> dragSession =
+            nsDragSessionSource::GetForSourceWindow(this)) {
+      LOGDRAG("nsWindow::OnUnmap() Drag cancel");
+      dragSession->CancelGtkDrag();
     }
 
     // Reset scale for hidden windows
@@ -7665,12 +7667,11 @@ void nsWindow::NotifyOcclusionState(OcclusionState aState) {
   }
 }
 
-void nsWindow::SetDragSource(GdkDragContext* aSourceDragContext) {
-  mSourceDragContext = aSourceDragContext;
+void nsWindow::SetIsDragSource(bool aIsDragSource) {
   if (IsPopup() &&
       (widget::GdkIsWaylandDisplay() || widget::IsXWaylandProtocol())) {
     if (auto* menuPopupFrame = GetPopupFrame()) {
-      menuPopupFrame->SetIsDragSource(!!aSourceDragContext);
+      menuPopupFrame->SetIsDragSource(aIsDragSource);
     }
   }
 }
@@ -7842,6 +7843,22 @@ void nsWindow::InsertEmoji(RefPtr<nsWindow> aToplevelWindow) {
         }),
         this);
   }
+}
+
+already_AddRefed<nsIGtkIMETester> nsWindow::AttachGtkIMEEmulator(
+    nsIGtkIMContextEmulator* aEmulator) {
+  MOZ_ASSERT(aEmulator);
+  if (NS_WARN_IF(!mIMContext)) {
+    return nullptr;
+  }
+  return mIMContext->AttachEmulator(*aEmulator);
+}
+void nsWindow::DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) {
+  MOZ_ASSERT(aEmulator);
+  if (NS_WARN_IF(!mIMContext)) {
+    return;
+  }
+  mIMContext->DetachEmulator(*aEmulator);
 }
 
 uint32_t nsWindow::GetMaxTouchPoints() const {
