@@ -13,6 +13,13 @@ with Files("skia/**"):
     BUG_COMPONENT = ("Core", "Graphics: Skia")
 with Files("angle/**"):
     BUG_COMPONENT = ("Core", "Graphics: ANGLE")
+with Files(
+    "wr/ci-scripts/**",
+    "wr/examples/**",
+    "wr/wrench/**",
+    "wr/wrshell/**",
+):
+    SCHEDULES.exclusive = []
 
 DIRS += [
     "cairo",
@@ -51,9 +58,6 @@ if CONFIG["FUZZING_INTERFACES"]:
 TEST_DIRS += ["tests"]
 
 SPHINX_TREES["/gfx"] = "docs"
-
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
 
 LICENSED_UNDER += ["chromium"]
 LICENSED_UNDER["chromium"].paths = [

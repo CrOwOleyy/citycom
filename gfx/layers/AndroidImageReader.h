@@ -33,12 +33,30 @@ struct ANativeWindow;
 
 namespace mozilla {
 
-class TaskQueue;
-
 namespace layers {
 
 class AndroidImageConsumer;
 class AndroidImageReader;
+
+// AImages carry no frame ID, but the render timestamp passed to MediaCodec
+// reaches AImage_getTimestamp() unchanged, so it carries the frame ID instead.
+// The tag bit keeps timestamps set by others, such as the system time, from
+// being taken for a frame ID.
+constexpr int64_t kFrameIdTimestampTag = int64_t(1) << 62;
+
+inline int64_t FrameIdToTimestamp(AndroidMediaCodecFrameId aFrameId) {
+  MOZ_ASSERT(uint64_t(aFrameId) < uint64_t(kFrameIdTimestampTag));
+  return kFrameIdTimestampTag | int64_t(uint64_t(aFrameId));
+}
+
+inline Maybe<AndroidMediaCodecFrameId> FrameIdFromTimestamp(
+    int64_t aTimestamp) {
+  if ((aTimestamp & ~(kFrameIdTimestampTag - 1)) != kFrameIdTimestampTag) {
+    return Nothing();
+  }
+  return Some(AndroidMediaCodecFrameId{
+      uint64_t(aTimestamp & (kFrameIdTimestampTag - 1))});
+}
 
 /**
  * Common codec-side API for a compositor-owned AndroidImageReader. The base
@@ -231,7 +249,8 @@ class AndroidImageReader final
   // they are released.
   void Shutdown();
 
-  // Retain the requested frame before releasing the monitor.
+  // Retain the requested frame before releasing the monitor. A newer cached
+  // frame supersedes an earlier requested one and is returned instead.
   RefPtr<AndroidImageWrapper> AcquireImage(AndroidMediaCodecFrameId aFrameId);
 
   // Remote Canvas can use the last acquired image if the target is unavailable.
@@ -264,6 +283,7 @@ class AndroidImageReader final
   void ForgetImageConsumer(AndroidImageConsumer* aConsumer);
 
   enum class AcquireImageResult { Success, NoBufferAvailable, Failure };
+  // Drops images for earlier frames and images without a frame ID.
   AcquireImageResult AcquirePendingImage() MOZ_REQUIRES(mMonitor);
 
   bool IsStopped() const MOZ_REQUIRES(mMonitor) {
@@ -286,25 +306,13 @@ class AndroidImageReader final
   bool IsRemoteDisconnected() const MOZ_REQUIRES(mMonitor) {
     return mRemoteState.isSome() && mRemoteState->mDisconnected;
   }
-  void StartRemoteFrameRequest() MOZ_REQUIRES(mMonitor);
-  // Returns true if the deadline has expired and the reader was disconnected.
-  bool HandleRemoteFrameNoBuffer() MOZ_REQUIRES(mMonitor);
   // Marks the remote reader as disconnected and drops its cached image.
   void DisconnectRemoteLocked() MOZ_REQUIRES(mMonitor);
-  void ExpireRemoteFrame() MOZ_REQUIRES(mMonitor);
-  void ScheduleRemoteFrameTimeout() MOZ_REQUIRES(mMonitor);
-  void OnRemoteFrameTimeout(AndroidMediaCodecFrameId aFrameId,
-                            TimeStamp aDeadline);
 
   struct RemoteState {
     explicit RemoteState(int64_t aHandle) : mHandle(aHandle) {}
 
     const int64_t mHandle;
-    TimeStamp mFrameDeadline;
-    // Tracks whether a timeout task was posted for this request. Starting a
-    // new request resets the flag. Older tasks are ignored if their frame ID
-    // or deadline no longer matches.
-    bool mFrameTimeoutScheduled = false;
     bool mDisconnected = false;
   };
 
@@ -325,9 +333,9 @@ class AndroidImageReader final
   // native AImageReader would wait for it, but cannot happen here, because
   // this reader holds mReaderHandle.
   RefPtr<AndroidImageWrapper> mCurrentImage MOZ_GUARDED_BY(mMonitor);
-  // Identifies the outstanding frame until its buffer is acquired or the
-  // request is cleared. A frame-available notification or notification wait
-  // timeout leaves the ID intact.
+  // The most recently requested frame, until its image or a newer one is
+  // acquired or the request is cleared. A new request replaces it. A
+  // frame-available notification or notification wait timeout leaves it.
   Maybe<AndroidMediaCodecFrameId> mPendingFrameId MOZ_GUARDED_BY(mMonitor);
   bool mWaitingFrameAvailable MOZ_GUARDED_BY(mMonitor) = false;
   bool mIsPendingNextImage MOZ_GUARDED_BY(mMonitor) = false;
@@ -343,7 +351,7 @@ class AndroidImageReader final
     EvictOnFull,
   };
 
-  bool DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
+  void DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
                         CachePolicy aCachePolicy) MOZ_REQUIRES(mMonitor);
 };
 
@@ -374,11 +382,8 @@ class GpuProcessAndroidImageReaderMap final {
       const GpuProcessAndroidImageReaderId aImageReaderId, gl::GLContext* aGL);
 
  private:
-  friend class AndroidImageReader;
-
   ~GpuProcessAndroidImageReaderMap();
 
-  const RefPtr<TaskQueue> mRemoteFrameTimeoutQueue;
   // Never release a strong reader reference while holding this monitor. The
   // reader's destructor takes it to unregister the reader.
   Monitor mMonitor;

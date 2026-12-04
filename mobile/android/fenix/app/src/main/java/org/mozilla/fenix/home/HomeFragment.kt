@@ -1311,7 +1311,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
 
         val appStore = components.appStore
         appStore.dispatch(AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = true))
-        if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
+        if (appStore.state.sportsWidgetState.isVisible) {
             appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
         }
     }
@@ -1598,6 +1598,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     navController = findNavController(),
                     tabsUseCases = requireComponents.useCases.tabsUseCases,
                     fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
+                    tabDataCoordinator = requireComponents.tabDataCoordinator,
                     settings = requireComponents.settings,
                     snackbarHostState = snackbarHostState,
                     viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
@@ -1751,7 +1752,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                             getString(
                                 R.string.wrex_widget_share_title,
                                 getString(R.string.firefox),
-                                getString(R.string.wrex_widget_team_name),
+                                getString(R.string.wrexham_afc_team_name),
                             ),
                         createShareThumbnail = {
                             createSportsWidgetShareThumbnail(requireContext().applicationContext)

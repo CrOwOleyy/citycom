@@ -550,6 +550,13 @@ pref("browser.urlbar.recentsearches.featureGate", true);
 // Enable Rich Entities.
 pref("browser.urlbar.richSuggestions.featureGate", true);
 
+// Temporary feature gate pref for urlbar UI changes in bug 2098337.
+#ifdef NIGHTLY_BUILD
+pref("browser.urlbar.uiImprovements2098337.featureGate", true);
+#else
+pref("browser.urlbar.uiImprovements2098337.featureGate", false);
+#endif
+
 // Feature gate pref for weather suggestions in the urlbar.
 pref("browser.urlbar.weather.featureGate", false);
 
@@ -2564,6 +2571,17 @@ pref("browser.smartwindow.location.enabled", true);
 // Smart Window: how many identical client_error events one session records.
 pref("browser.smartwindow.telemetry.clientErrorCap", 20);
 
+// Smart Window: LLM-as-judge telemetry queue. The gap after each judge request
+// keeps us under the server's 20 rpm limit (at most 15 rpm) regardless of
+// latency. After a 429 the queue waits rateLimitBackoffMs, doubling per
+// consecutive 429, and drops its jobs after maxRateLimitAttempts.
+// rateLimitCooldownUntil is runtime state (epoch seconds).
+pref("browser.smartwindow.llmTelemetry.requestGapMs", 4000);
+pref("browser.smartwindow.llmTelemetry.maxQueueLength", 200);
+pref("browser.smartwindow.llmTelemetry.maxRateLimitAttempts", 3);
+pref("browser.smartwindow.llmTelemetry.rateLimitBackoffMs", 60000);
+pref("browser.smartwindow.llmTelemetry.rateLimitCooldownUntil", 0);
+
 // Smart Window Logging
 pref("browser.smartwindow.agentUI.logLevel", "Error");
 pref("browser.smartwindow.aiTabHistory.logLevel", "Error");
@@ -3365,8 +3383,12 @@ pref("devtools.inspector.simple-highlighters-reduced-motion", false);
 // Wheter or not Enter on inplace editor in the Rules view moves focus and activates
 // next inplace editor.
 pref("devtools.inspector.rule-view.focusNextOnEnter", true);
+#if defined(NIGHTLY_BUILD)
 // Enable Rules view CSS explainers
-pref("devtools.inspector.css-explainers", false);
+  pref("devtools.inspector.css-explainers", true);
+#else
+  pref("devtools.inspector.css-explainers", false);
+#endif
 
 // Whether or not the box model panel is opened in the layout view
 pref("devtools.layout.boxmodel.opened", true);
@@ -3671,7 +3693,7 @@ pref("devtools.debugger.features.async-live-stacks", false);
 #if defined(NIGHTLY_BUILD)
   pref("devtools.debugger.features.stylesheets-in-debugger", true);
 #else
-  pref("devtools.debugger.features.stylesheets-in-debugger", false); 
+  pref("devtools.debugger.features.stylesheets-in-debugger", false);
 #endif
 
 // When debugging a website, this pref controls if extension content scripts applied
@@ -3725,6 +3747,9 @@ pref("first-startup.category-tasks-enabled", true);
 #else
   pref("browser.menu.showViewImageInfo", false);
 #endif
+
+// Shows the 'Look Up "<selection>"' item in the context menu on macOS.
+pref("browser.menu.lookUp.enabled", true);
 
 // Handing URLs to external apps via the "Share URL" menu item could allow a proxy bypass
 #ifdef MOZ_PROXY_BYPASS_PROTECTION
