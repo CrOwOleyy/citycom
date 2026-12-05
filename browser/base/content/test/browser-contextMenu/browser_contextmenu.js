@@ -3,6 +3,9 @@
 const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
 );
+const { TranslationsFeature } = ChromeUtils.importESModule(
+  "chrome://global/content/translations/TranslationsFeature.sys.mjs"
+);
 
 let contextMenu;
 let LOGIN_FILL_ITEMS = ["---", null, "manage-saved-logins", true];
@@ -213,6 +216,7 @@ add_task(async function test_plaintext() {
     true,
     "---",
     null,
+    ...(TranslationsFeature.isEnabled ? ["context-translate-page", true] : []),
     ...askChatMenu,
     "---",
     null,
@@ -417,6 +421,9 @@ add_task(async function test_linkpreviewcommand_not_on_text() {
       true,
       "---",
       null,
+      ...(TranslationsFeature.isEnabled
+        ? ["context-translate-page", true]
+        : []),
       ...askChatMenu,
       "---",
       null,
@@ -1111,6 +1118,9 @@ add_task(async function test_iframe() {
       true,
       "---",
       null,
+      ...(TranslationsFeature.isEnabled
+        ? ["context-translate-page", true]
+        : []),
       ...askChatMenu,
       "frame",
       null,
@@ -1518,6 +1528,9 @@ add_task(async function test_pdf_viewer_in_iframe() {
       true,
       "---",
       null,
+      ...(TranslationsFeature.isEnabled
+        ? ["context-translate-page", true]
+        : []),
       ...askChatMenu,
       "frame",
       null,
@@ -1759,6 +1772,7 @@ add_task(async function test_dom_full_screen() {
     true,
     "---",
     null,
+    ...(TranslationsFeature.isEnabled ? ["context-translate-page", true] : []),
     ...askChatMenu,
     "---",
     null,
@@ -1868,6 +1882,9 @@ add_task(async function test_pagemenu2() {
       true,
       "---",
       null,
+      ...(TranslationsFeature.isEnabled
+        ? ["context-translate-page", true]
+        : []),
       ...askChatMenu,
       "---",
       null,
@@ -2314,6 +2331,9 @@ add_task(async function test_srcdoc() {
       true,
       "---",
       null,
+      ...(TranslationsFeature.isEnabled
+        ? ["context-translate-page", true]
+        : []),
       ...askChatMenu,
       "frame",
       null,
@@ -2673,6 +2693,7 @@ add_task(async function test_background_image() {
     true,
     "---",
     null,
+    ...(TranslationsFeature.isEnabled ? ["context-translate-page", true] : []),
     ...askChatMenu,
     "---",
     null,

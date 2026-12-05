@@ -99,7 +99,7 @@ widget-composer-disclaimer = Widgets are built with AI. Check that yours works a
 
 ## Tip shown once, above the text field for describing a widget, the first
 ## time someone types in it. It can be dismissed. The heading is followed by a
-## bulleted list (the first two messages) and a closing line.
+## bulleted list of the three messages below.
 
 widget-composer-tip =
     .heading = More details make better widgets
@@ -217,6 +217,18 @@ widget-generation-error-unsupported =
 widget-generation-error-policy =
     .heading = We can’t help with this request
     .message = Try asking something else.
+
+## Operating system notification shown when a custom widget is ready or can’t be
+## created while the Custom Widgets sidebar is closed. Clicking the notification
+## opens the sidebar. Script reads .title and .body and shows them as the title
+## and text of the notification. Keep .title short, as some systems cut it off.
+
+custom-widgets-notification-created =
+    .title = Your widget is ready
+    .body = Open Custom Widgets to see it.
+custom-widgets-notification-failed =
+    .title = Your widget couldn’t be created
+    .body = Open Custom Widgets to try again.
 
 ## Prompt shown in Widget Studio when nobody is signed in.
 

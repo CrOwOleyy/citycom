@@ -2441,20 +2441,10 @@
     mirror: always
 #endif
 
-# When false, web custom format flavors written by other applications are
-# hidden from the Async Clipboard read paths (Firefox-authored content read
-# back from the in-process clipboard cache is unaffected).
-- name: clipboard.readCustomFormatsFromClipboard.enabled
-  type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
 # When false, web custom format flavors are only exposed to a reader that is
 # same-origin with the data in the clipboard cache, or to an extension with the
-# clipboardRead permission. Data written by other
-# applications is treated as cross-origin, so reading web custom formats from
-# it also requires clipboard.readCustomFormatsFromClipboard.enabled. Writing
-# web custom formats is unaffected.
+# clipboardRead permission. Data written by other applications is treated as
+# cross-origin. Writing web custom formats is unaffected.
 - name: clipboard.readCrossOriginCustomFormats.enabled
   type: RelaxedAtomicBool
   value: false
@@ -10111,13 +10101,6 @@
   mirror: always
   set_spidermonkey_pref: startup
 
-  # Experimental support for Error.isError in JavaScript.
-- name: javascript.options.experimental.error_iserror
-  type: bool
-  value: true
-  mirror: always
-  set_spidermonkey_pref: always
-
 # Support for Atomics.waitAsync in JavaScript.
 - name: javascript.options.atomics_wait_async
   type: bool
@@ -13098,7 +13081,11 @@
 # for platform implemented codecs in the RDD or GPU process.
 - name: media.use-remote-encoder.video.platform
   type: RelaxedAtomicBool
+#if defined(ANDROID)
+  value: true
+#else
   value: @IS_NIGHTLY_BUILD@
+#endif
   mirror: always
 
 # Specifies whether the PEMFactory can create PEMs for remote video encoding
@@ -13113,7 +13100,7 @@
 #if defined(XP_WIN)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #else
   value: false
 #endif
@@ -13121,8 +13108,10 @@
 
 - name: media.gpu-process-encoder
   type: RelaxedAtomicBool
-#if defined(XP_WIN) || defined(ANDROID)
+#if defined(XP_WIN)
   value: @IS_NIGHTLY_BUILD@
+#elif defined(ANDROID)
+  value: true
 #else
   value: false
 #endif
@@ -13135,7 +13124,7 @@
 #elif defined(XP_WIN)
   value: @IS_NIGHTLY_BUILD@
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #else
   value: false
 #endif
@@ -13164,7 +13153,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13210,7 +13199,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13245,7 +13234,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13266,7 +13255,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13287,7 +13276,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13308,7 +13297,7 @@
 #elif defined(XP_MACOSX)
   value: true
 #elif defined(ANDROID)
-  value: @IS_NIGHTLY_BUILD@
+  value: true
 #elif defined(XP_LINUX)
   value: true
 #elif defined(XP_FREEBSD)
@@ -13361,7 +13350,7 @@
   # Enable the MediaCodec PlatformDecoderModule by default.
 -   name: media.android-media-codec.enabled
     type: RelaxedAtomicBool
-    value: @IS_NOT_NIGHTLY_BUILD@
+    value: false
     mirror: always
 
   # Bug 1771196
@@ -13373,7 +13362,7 @@
 
 -   name: media.android-media-codec.preferred
     type: RelaxedAtomicBool
-    value: @IS_NOT_NIGHTLY_BUILD@
+    value: false
     mirror: always
 #endif  # ANDROID
 
@@ -13416,11 +13405,7 @@
 # Allow using ffmpeg encoder
 -   name: media.ffmpeg.encoder.enabled
     type: RelaxedAtomicBool
-#if !defined(MOZ_WIDGET_ANDROID)
     value: true
-#else
-    value: @IS_NIGHTLY_BUILD@
-#endif
     mirror: always
 
 # A high quantizer value allows the encoder to use higher compression, but
@@ -16067,12 +16052,6 @@
   value: true
   mirror: always
 
-# Enables loading ai: URLs, which serve AI-generated content.
-- name: network.ai-scheme.enabled
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 # Enable 103 Early Hint status code (RFC 8297)
 - name: network.early-hints.enabled
   type: RelaxedAtomicBool
@@ -18609,12 +18588,6 @@
 - name: print.skpdf.image-encoding-quality
   type: RelaxedAtomicInt32
   value: 101
-  mirror: always
-
-# Whether to print on Windows using Skia's GDI backend rather than cairo.
-- name: print.windows.skia-gdi.enabled
-  type: RelaxedAtomicBool
-  value: true
   mirror: always
 
 # Resolution of the bitmaps used by the Skia GDI print backend for content that
