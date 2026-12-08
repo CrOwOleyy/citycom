@@ -3496,6 +3496,18 @@ bool BaselineCodeGen<Handler>::emit_NewInit() {
 }
 
 template <typename Handler>
+bool BaselineCodeGen<Handler>::emit_CloneObject() {
+  frame.popRegsAndSync(1);
+
+  if (!emitNextIC()) {
+    return false;
+  }
+
+  frame.push(R0);
+  return true;
+}
+
+template <typename Handler>
 bool BaselineCodeGen<Handler>::emitNewObject() {
   frame.syncStack(0);
 

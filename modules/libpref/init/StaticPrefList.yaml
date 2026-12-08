@@ -3225,6 +3225,19 @@
   value: true
   mirror: always
 
+# Whether to keep exposing application/x-moz-file in DataTransfer.types on
+# pages whose script is known to require it.
+- name: dom.events.dataTransfer.mozFileTypeCompatHack.enabled
+  type: bool
+  value: true
+  mirror: always
+
+# Per-domain blocklist for the previous hack.
+- name: dom.events.dataTransfer.mozFileTypeCompatHack.disabled-domains
+  type: String
+  value: ""
+  mirror: never
+
 # User interaction timer interval, in ms
 - name: dom.events.user_interaction_interval
   type: uint32_t
@@ -5073,23 +5086,47 @@
   value: true
   mirror: always
 
-# Maximum time (ms) to wait for an in-flight prefetch to complete before
-# falling back to a normal navigation fetch. Used by the
+# Maximum time (ms) a navigation waits for an in-flight prefetch to complete
+# before falling back to a normal navigation fetch, when every in-flight
+# prefetch it could use has "immediate" eagerness. Used by the
 # "wait for a matching prefetch record" algorithm:
 # https://wicg.github.io/nav-speculation/prefetch.html#wait-for-a-matching-prefetch-record
-# Matches Chromium's practical default. Lower in tests to avoid timeouts.
-- name: dom.speculation_rules.wait_timeout_ms
+- name: dom.speculation_rules.wait_timeout_immediate_ms
   type: RelaxedAtomicUint32
   value: 2000
   mirror: always
 
-# Maximum number of prefetch records (ongoing + completed) allowed per
-# document. Enforced in SpeculationRulesManager::StartPrefetch; excess
-# candidates are silently dropped (best-effort per spec). Lower in tests
-# to verify cap behaviour without creating 20 actual fetches.
-- name: dom.speculation_rules.max_records_per_document
+# Same as dom.speculation_rules.wait_timeout_immediate_ms, when at least one of
+# those prefetches has non-immediate eagerness. Such a prefetch starts only
+# shortly before the navigation (on hover or pointerdown), so it is usually
+# still in flight, and refetching would throw away its head start.
+- name: dom.speculation_rules.wait_timeout_non_immediate_ms
   type: RelaxedAtomicUint32
-  value: 20
+  value: 20000
+  mirror: always
+
+# Maximum number of "immediate" eagerness prefetch records per document that
+# are in flight or completed and not yet expired. Enforced in
+# WindowGlobalParent::AdmitPrefetchRecord; further records are canceled
+# without being fetched.
+- name: dom.speculation_rules.max_immediate_prefetches
+  type: RelaxedAtomicUint32
+  value: 50
+  mirror: always
+
+# Same as dom.speculation_rules.max_immediate_prefetches, for "eager",
+# "moderate" and "conservative" records, which share one budget. When it is
+# full, the oldest completed such record is canceled to make room for the new
+# one.
+- name: dom.speculation_rules.max_non_immediate_prefetches
+  type: RelaxedAtomicUint32
+  value: 5
+  mirror: always
+
+# Maximum number of prefetches a document can have in flight at once
+- name: dom.speculation_rules.max_inflight_prefetches_per_document
+  type: RelaxedAtomicUint32
+  value: 3
   mirror: always
 
 # Maximum response body bytes allowed per prefetch record before the fetch
@@ -5099,6 +5136,16 @@
 - name: dom.speculation_rules.max_body_bytes
   type: RelaxedAtomicUint32
   value: 5242880
+  mirror: always
+
+# Maximum response body bytes a document's prefetches can receive in total over
+# the document's lifetime, counting records that were later used, evicted,
+# expired or canceled. The fetch that goes over it is cancelled with
+# NS_ERROR_FILE_TOO_BIG, and no further prefetch is started for the document.
+# Enforced in WindowGlobalParent.
+- name: dom.speculation_rules.max_total_bytes_per_document
+  type: RelaxedAtomicUint32
+  value: 20971520
   mirror: always
 
 # Time-to-live (ms) for a completed prefetch record, measured from the
@@ -16619,7 +16666,7 @@
 # Enable persistence of the SSL tokens cache to disk
 - name: network.ssl_tokens_cache_persistence
   type: RelaxedAtomicBool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
   rust: true
 
@@ -18833,7 +18880,7 @@
 # Unrecognized values behave as 0.
 - name: privacy.trackingprotection.content.mirror.mode
   type: uint32_t
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#if defined(NIGHTLY_BUILD)
   value: 1
 #else
   value: 0
@@ -18866,7 +18913,7 @@
 # classifier) engine is active.
 - name: privacy.trackingprotection.urlclassifier.disable_for_channel_classifier
   type: bool
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#if defined(NIGHTLY_BUILD)
   value: true
 #else
   value: false
@@ -21576,6 +21623,15 @@
 - name: widget.macos.native-anchored-menus
   type: bool
   value: true
+  mirror: always
+
+# Whether one native menubar, the hidden window's, serves every window that uses
+# the shared browser menubar markup and is installed as NSApp.mainMenu once.
+# Otherwise each window has its own native menubar, installed whenever the
+# window becomes main.
+- name: widget.macos.single-menubar
+  type: bool
+  value: false
   mirror: always
 
 - name: widget.macos.allow-native-select
