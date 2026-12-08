@@ -443,16 +443,13 @@ inline bool IsConstructor(const Value& v) {
   return v.isObject() && v.toObject().isConstructor();
 }
 
-static inline void MaybePreserveDOMWrapper(JSContext* cx, HandleObject obj) {
+static inline void MaybePreserveDOMWrapper(JSContext* cx, JSObject* obj) {
   const JSClass* clasp = obj->getClass();
   if (!clasp->preservesWrapper()) {
     return;
   }
   MOZ_ASSERT(clasp->isDOMClass());
-
-  if (!obj->zone()->preserveWrapper(obj.get())) {
-    cx->runtime()->preserveWrapperCallback(cx, obj);
-  }
+  obj->zone()->preserveWrapper(obj);
 }
 
 } /* namespace js */
