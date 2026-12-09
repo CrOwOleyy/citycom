@@ -1356,6 +1356,8 @@ skip-if = [
 
 ["test_http_408_retry.js"]
 
+["test_http_challenge_parser.js"]
+
 ["test_http_headers.js"]
 
 ["test_http_server_timing.js"]
@@ -2119,6 +2121,8 @@ skip-if = [
 ["test_websocket_fails_2.js"]
 
 ["test_websocket_offline.js"]
+
+["test_websocket_pmce_window_bits.js"]
 
 ["test_websocket_protocol_handler.js"]
 
